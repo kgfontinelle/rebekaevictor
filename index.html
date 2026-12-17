@@ -155,8 +155,57 @@
       <section class="sdn-one-page-section section-presentes" id="presentes">
         <div class="section-wrap">
           <div class="section-content container">
-            <h2 class="sdn-titulo-pagina with-intro icone-secao-1">Observação</h2>
-            <p class="sdn-intro-pagina">A lista de presentes não estará neste site, vamos mandar no privado de todos os convidados.</p>
+            <h2 class="sdn-titulo-pagina with-intro icone-secao-1">Lista de presentes</h2>
+            <p class="sdn-intro-pagina">Preparamos uma lista com alguns itens para a nossa casa nova. Selecione o que deseja nos presentear e clique em confirmar:</p>
+
+            <!-- Lista de itens -->
+            <div class="lista-presentes-grid" id="lista-presentes">
+              <div class="presente-item"><span>Taças de vidro</span><button type="button" class="btn-escolher" data-item="Taças de vidro">Escolher</button></div>
+              <div class="presente-item"><span>Tábua de passar</span><button type="button" class="btn-escolher" data-item="Tábua de passar">Escolher</button></div>
+              <div class="presente-item"><span>Copos Americano</span><button type="button" class="btn-escolher" data-item="Copos Americano">Escolher</button></div>
+              <div class="presente-item"><span>Panos de prato</span><button type="button" class="btn-escolher" data-item="Panos de prato">Escolher</button></div>
+              <div class="presente-item"><span>Batedeira</span><button type="button" class="btn-escolher" data-item="Batedeira">Escolher</button></div>
+              <div class="presente-item"><span>Liquidificador</span><button type="button" class="btn-escolher" data-item="Liquidificador">Escolher</button></div>
+              <div class="presente-item"><span>Xícaras de chá</span><button type="button" class="btn-escolher" data-item="Xícaras de chá">Escolher</button></div>
+              <div class="presente-item"><span>Formas de bolo</span><button type="button" class="btn-escolher" data-item="Formas de bolo">Escolher</button></div>
+              <div class="presente-item"><span>Toalhas extragrandes</span><button type="button" class="btn-escolher" data-item="Toalhas extragrandes">Escolher</button></div>
+              <div class="presente-item"><span>Colher para fritura</span><button type="button" class="btn-escolher" data-item="Colher para fritura">Escolher</button></div>
+              <div class="presente-item"><span>Espelho</span><button type="button" class="btn-escolher" data-item="Espelho">Escolher</button></div>
+              <div class="presente-item"><span>Jogo de facas</span><button type="button" class="btn-escolher" data-item="Jogo de facas">Escolher</button></div>
+            </div>
+
+            <!-- Opção de adicionar outro item -->
+            <div class="presente-outro-box">
+              <p class="presentes-obs">
+                <strong>Observação:</strong> Caso queira nos presentear com outra coisa que não está na lista, é só <strong>falar com os noivos</strong> ou adicionar sua sugestão abaixo!
+              </p>
+
+              <div class="add-item-row">
+                <input type="text" id="novo-presente-input" class="form-control" placeholder="Digite outro item que deseja dar..." />
+                <button type="button" id="btn-add-presente" class="btn-add-item">+ Adicionar</button>
+              </div>
+            </div>
+
+            <!-- Formulário para enviar os itens selecionados para o Formspree -->
+            <form id="form-presentes" action="https://formspree.io/f/xwlbnpeg" method="POST" class="form-presentes">
+              <div class="form-group">
+                <label for="presente-nome-convidado">Seu nome</label>
+                <input type="text" id="presente-nome-convidado" name="nome_convidado" class="form-control" placeholder="Seu nome completo" required />
+              </div>
+
+              <div class="form-group">
+                <label for="presentes-selecionados">Itens selecionados</label>
+                <textarea id="presentes-selecionados" name="itens_escolhidos" class="form-control" rows="2" placeholder="Clique em 'Escolher' nos itens acima ou adicione um novo" required readonly></textarea>
+              </div>
+
+              <div class="form-group form-group-submit text-center">
+                <button type="submit" class="btn btn-primary sdn-btn-primario btn-confirmar-presente">Confirmar presente</button>
+              </div>
+            </form>
+
+            <div class="alert alert-success form-alert start-hidden" id="presente-sucesso" role="status">
+              Obrigado! Sua escolha de presente foi enviada para os noivos.
+            </div>
           </div>
         </div>
       </section>
