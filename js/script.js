@@ -1,7 +1,7 @@
 /* ==========================================================================
    Site de casamento — Rebeka & Victor
    Contagem regressiva · Menu fixo + scrollspy · Menu mobile · Máscara de
-   telefone · Formulários (RSVP, Lista de presentes e Recados)
+   telefone · Formulários (RSVP, Lista de presentes com Firebase e Recados)
    ========================================================================== */
 
 const CONFIG = {
@@ -161,7 +161,7 @@ function mostrarSucesso(idAlerta) {
 }
 
 /* --------------------------------------------------------------------------
-   Lista de presentes
+   Lista de presentes (com bloqueio em tempo real via Firebase Firestore)
    -------------------------------------------------------------------------- */
 (function () {
   const lista = document.getElementById("lista-presentes");
@@ -171,6 +171,22 @@ function mostrarSucesso(idAlerta) {
   const form = document.getElementById("form-presentes");
   if (!lista || !form) return;
 
+  // Configuração do seu projeto Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyBeNpYFyLEgmviW70CGb3rL_W_nvERBYRk",
+    authDomain: "casamento-rebeka-victor.firebaseapp.com",
+    projectId: "casamento-rebeka-victor",
+    storageBucket: "casamento-rebeka-victor.firebasestorage.app",
+    messagingSenderId: "1083013075661",
+    appId: "1:1083013075661:web:437dc70b816beea5890f84",
+    measurementId: "G-DSWNLX1YS2"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.firestore();
+
   const escolhidos = new Set();
 
   function atualizarCampo() {
@@ -179,6 +195,7 @@ function mostrarSucesso(idAlerta) {
 
   function ativarBotao(btn) {
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       const item = btn.dataset.item;
       if (escolhidos.has(item)) {
         escolhidos.delete(item);
@@ -194,6 +211,35 @@ function mostrarSucesso(idAlerta) {
   }
 
   lista.querySelectorAll(".btn-escolher").forEach(ativarBotao);
+
+  // Lê do Firebase em tempo real e bloqueia os itens já escolhidos
+  db.collection("presentes_escolhidos").onSnapshot((snapshot) => {
+    const ocupados = new Set();
+    snapshot.forEach((doc) => {
+      const dados = doc.data();
+      if (dados.item) ocupados.add(dados.item);
+    });
+
+    lista.querySelectorAll(".btn-escolher").forEach((btn) => {
+      const item = btn.dataset.item;
+      if (ocupados.has(item)) {
+        btn.disabled = true;
+        btn.classList.remove("selecionado");
+        btn.textContent = "Já escolhido";
+        btn.style.opacity = "0.55";
+        btn.style.cursor = "not-allowed";
+        escolhidos.delete(item);
+      } else {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+        if (!escolhidos.has(item)) {
+          btn.textContent = "Escolher";
+        }
+      }
+    });
+    atualizarCampo();
+  });
 
   // Adicionar novo item na lista e já marcar como escolhido
   if (btnAdd && inputNovo) {
@@ -224,7 +270,7 @@ function mostrarSucesso(idAlerta) {
     });
   }
 
-  // Enviar escolha para o Formspree sem sair da página
+  // Ao confirmar: guarda no Firebase (bloqueando para todos) e envia para o Formspree
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!form.checkValidity()) {
@@ -232,29 +278,39 @@ function mostrarSucesso(idAlerta) {
       return;
     }
 
+    const nomeConvidado = document.getElementById("presente-nome-convidado").value.trim();
+    const itensParaSalvar = Array.from(escolhidos);
+
     const dados = new FormData(form);
     dados.append("_subject", "Novo presente escolhido — Rebeka & Victor");
 
     try {
-      const resposta = await fetch(form.action, {
+      // 1. Grava cada item no Firebase
+      const batch = db.batch();
+      itensParaSalvar.forEach((item) => {
+        const ref = db.collection("presentes_escolhidos").doc();
+        batch.set(ref, {
+          item: item,
+          convidado: nomeConvidado,
+          data: new Date().toISOString(),
+        });
+      });
+      await batch.commit();
+
+      // 2. Envia também por e-mail via Formspree
+      await fetch(form.action, {
         method: "POST",
         body: dados,
         headers: { Accept: "application/json" },
       });
 
-      if (resposta.ok) {
-        form.reset();
-        escolhidos.clear();
-        lista.querySelectorAll(".btn-escolher").forEach((b) => {
-          b.classList.remove("selecionado");
-          b.textContent = "Escolher";
-        });
-        mostrarSucesso("presente-sucesso");
-      } else {
-        alert("Não foi possível enviar sua escolha. Tente novamente.");
-      }
-    } catch (_) {
-      alert("Erro de conexão. Verifique sua internet e tente novamente.");
+      form.reset();
+      escolhidos.clear();
+      atualizarCampo();
+      mostrarSucesso("presente-sucesso");
+    } catch (erro) {
+      console.error(erro);
+      alert("Não foi possível enviar sua escolha. Tente novamente.");
     }
   });
 })();
