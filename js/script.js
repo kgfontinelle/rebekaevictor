@@ -172,40 +172,40 @@ function mostrarSucesso(idAlerta) {
 /* --------------------------------------------------------------------------
    RSVP — Confirme sua presença
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   RSVP — Confirme sua presença
+   -------------------------------------------------------------------------- */
 (function () {
   const form = document.getElementById("form-rsvp");
   if (!form) return;
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    // Validação nativa (campos required + checkbox de termos)
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
 
-    const dados = {
-      _subject: "Nova confirmação de presença — Rebeka & Victor",
-      nome: form.nome.value.trim(),
-      confirmacao: form.querySelector('input[name="confirmacao"]:checked').value === "1" ? "Sim" : "Não",
-      adultos: form.qtd_adultos.value,
-      criancas: form.qtd_criancas.value,
-      email: form.email.value.trim(),
-      telefone: form.phone.value.trim(),
-      observacoes: form.obs.value.trim(),
-      querReceberComunicacao: form.acceptReceiveCommunication.checked ? "Sim" : "Não",
-    };
+    const dados = new FormData(form);
+    dados.append("_subject", "Nova confirmação de presença — Rebeka & Victor");
 
-    // Salva no navegador (histórico local de confirmações)
     try {
-      const lista = JSON.parse(localStorage.getItem("rsvp-rebekaevictor") || "[]");
-      lista.push({ ...dados, data: new Date().toISOString() });
-      localStorage.setItem("rsvp-rebekaevictor", JSON.stringify(lista));
-    } catch (_) { /* armazenamento indisponível */ }
+      const resposta = await fetch(form.action, {
+        method: "POST",
+        body: dados,
+        headers: { Accept: "application/json" },
+      });
 
-    enviarPorEmail(dados);
-    mostrarSucesso("rsvp-sucesso");
+      if (resposta.ok) {
+        form.reset();
+        mostrarSucesso("rsvp-sucesso");
+      } else {
+        alert("Não foi possível enviar sua confirmação. Tente novamente.");
+      }
+    } catch (_) {
+      alert("Erro de conexão. Verifique sua internet e tente novamente.");
+    }
   });
 })();
 
