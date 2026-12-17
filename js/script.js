@@ -1,23 +1,14 @@
 /* ==========================================================================
    Site de casamento — Rebeka & Victor
    Contagem regressiva · Menu fixo + scrollspy · Menu mobile · Máscara de
-   telefone · Formulários (RSVP e Recados)
-
-   FORMULÁRIOS:
-   Por padrão, as respostas são salvas no navegador do convidado (localStorage)
-   e o recado aparece na lista logo abaixo do formulário.
-
-   Para receber tudo por E-MAIL sem servidor (GitHub Pages), use o FormSubmit:
-     1. Acesse https://formsubmit.co e ative um e-mail gratuito;
-     2. Abaixo, troque emailDestino pelo seu e-mail;
-     3. Na primeira confirmação, clique no link que o FormSubmit envia.
+   telefone · Formulários (RSVP, Lista de presentes e Recados)
    ========================================================================== */
 
 const CONFIG = {
   // Data e hora do casamento (mesmo alvo do site original: 1800414000000)
   dataCasamento: 1800414000000,
 
-  // E-mail que receberá RSVPs e recados via FormSubmit.co.
+  // E-mail que receberá recados via FormSubmit.co (opcional).
   // Deixe "seu-email@example.com" para salvar apenas no navegador.
   emailDestino: "seu-email@example.com",
 };
@@ -170,10 +161,106 @@ function mostrarSucesso(idAlerta) {
 }
 
 /* --------------------------------------------------------------------------
-   RSVP — Confirme sua presença
+   Lista de presentes
    -------------------------------------------------------------------------- */
+(function () {
+  const lista = document.getElementById("lista-presentes");
+  const inputNovo = document.getElementById("novo-presente-input");
+  const btnAdd = document.getElementById("btn-add-presente");
+  const campoSelecionados = document.getElementById("presentes-selecionados");
+  const form = document.getElementById("form-presentes");
+  if (!lista || !form) return;
+
+  const escolhidos = new Set();
+
+  function atualizarCampo() {
+    campoSelecionados.value = Array.from(escolhidos).join(", ");
+  }
+
+  function ativarBotao(btn) {
+    btn.addEventListener("click", () => {
+      const item = btn.dataset.item;
+      if (escolhidos.has(item)) {
+        escolhidos.delete(item);
+        btn.classList.remove("selecionado");
+        btn.textContent = "Escolher";
+      } else {
+        escolhidos.add(item);
+        btn.classList.add("selecionado");
+        btn.textContent = "Selecionado ✓";
+      }
+      atualizarCampo();
+    });
+  }
+
+  lista.querySelectorAll(".btn-escolher").forEach(ativarBotao);
+
+  // Adicionar novo item na lista e já marcar como escolhido
+  if (btnAdd && inputNovo) {
+    btnAdd.addEventListener("click", () => {
+      const nomeItem = inputNovo.value.trim();
+      if (!nomeItem) return;
+
+      const div = document.createElement("div");
+      div.className = "presente-item";
+
+      const span = document.createElement("span");
+      span.textContent = nomeItem;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-escolher selecionado";
+      btn.dataset.item = nomeItem;
+      btn.textContent = "Selecionado ✓";
+      ativarBotao(btn);
+
+      div.appendChild(span);
+      div.appendChild(btn);
+      lista.appendChild(div);
+
+      escolhidos.add(nomeItem);
+      atualizarCampo();
+      inputNovo.value = "";
+    });
+  }
+
+  // Enviar escolha para o Formspree sem sair da página
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const dados = new FormData(form);
+    dados.append("_subject", "Novo presente escolhido — Rebeka & Victor");
+
+    try {
+      const resposta = await fetch(form.action, {
+        method: "POST",
+        body: dados,
+        headers: { Accept: "application/json" },
+      });
+
+      if (resposta.ok) {
+        form.reset();
+        escolhidos.clear();
+        lista.querySelectorAll(".btn-escolher").forEach((b) => {
+          b.classList.remove("selecionado");
+          b.textContent = "Escolher";
+        });
+        mostrarSucesso("presente-sucesso");
+      } else {
+        alert("Não foi possível enviar sua escolha. Tente novamente.");
+      }
+    } catch (_) {
+      alert("Erro de conexão. Verifique sua internet e tente novamente.");
+    }
+  });
+})();
+
 /* --------------------------------------------------------------------------
-   RSVP — Confirme sua presença
+   RSVP — Confirme sua presença (envia para o Formspree)
    -------------------------------------------------------------------------- */
 (function () {
   const form = document.getElementById("form-rsvp");
